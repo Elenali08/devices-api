@@ -35,3 +35,9 @@ management:
   endpoint:
     health:
       show-details: never
+springdoc:
+  enable-default-api-docs: false
+  swagger-ui:
+    path: /swagger-ui.html
+    url: /openapi.yaml
+    disable-swagger-default-url: true

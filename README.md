@@ -143,6 +143,19 @@ curl -i -X DELETE "$BASE/1"                       # 204
   "instance": "/api/v1/devices/1"
 }
 ```
+### Interactive API Documentation
+
+Swagger UI is available at:
+
+http://localhost:8080/swagger-ui.html
+
+The OpenAPI specification is available at:
+
+http://localhost:8080/openapi.yaml
+
+Swagger UI uses the existing OpenAPI specification,
+allowing developers to explore and test all API
+endpoints directly from the browser.
 
 ## Architecture
 

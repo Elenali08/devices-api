@@ -4,7 +4,8 @@ info:
   version: 1.0.0
   description: Manage persistent device resources and their lifecycle.
 servers:
-  - url: http://localhost:8080
+  - url: /
+    description: Current server
 paths:
   /api/v1/devices:
     post:
