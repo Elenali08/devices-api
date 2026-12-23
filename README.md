@@ -8,7 +8,7 @@ A small, persistent REST service that creates, retrieves, filters, updates and d
 - Spring Boot 3.5, Spring MVC, Spring Data JPA and Hibernate
 - PostgreSQL 17 with Flyway schema migrations; optional **file-backed H2** for local development and tests (not an in-memory database)
 - JUnit 5, AssertJ, Spring Boot integration tests and JaCoCo
-- Docker and Docker Compose; GitHub Actions CI
+- Docker, Docker Compose and GitHub Actions
 
 ## Quick start
 
@@ -191,7 +191,7 @@ PostgreSQL / file-backed H2  (Flyway migration)
 mvn clean verify
 ```
 
-See [VERIFICATION.md](VERIFICATION.md) for the recorded build and test results. Test reports: `target/surefire-reports/`. JaCoCo HTML coverage report: `target/site/jacoco/index.html`.
+The project contains 33 automated tests, including 4 unit tests and 29 integration tests. Test reports: `target/surefire-reports/`. JaCoCo HTML coverage report: `target/site/jacoco/index.html`.
 
 The suite contains isolated domain tests and Spring Boot/MockMvc integration tests against a temporary file-backed H2 database. It covers creation, retrieval, filtering, full and partial update, deletion, timestamp immutability, validation, missing resources, in-use protection, and concurrent partial updates.
 
@@ -201,8 +201,24 @@ The same integration suite can target PostgreSQL. **Use a disposable test databa
 TEST_DB_URL=jdbc:postgresql://localhost:5432/devices_test \
 TEST_DB_USER=devices TEST_DB_PASSWORD=devices mvn clean verify
 ```
+Default local H2 tests are convenient, but PostgreSQL tests are the preferred database compatibility check before deployment.
 
-The CI workflow runs the tests against PostgreSQL and builds the container. Default local H2 tests are convenient, but PostgreSQL tests are the preferred database compatibility check before deployment.
+### Docker Deployment Verification
+
+Docker deployment is verified using GitHub Actions on an Ubuntu runner.
+
+The workflow builds the application image, starts the Spring Boot and
+PostgreSQL containers, and verifies:
+
+- Application health and database connectivity
+- REST API functionality
+- Swagger UI and OpenAPI availability
+- Device lifecycle validation
+- Data persistence after container recreation
+
+Verification workflow: `.github/workflows/docker-verification.yml`.
+
+[Docker verification results](https://github.com/Elenali08/devices-api/actions/runs/51327176906)
 
 ## Scope, trade-offs and follow-up improvements
 
