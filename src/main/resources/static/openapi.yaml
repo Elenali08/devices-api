@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: Devices API
+  version: 1.0.0
+  description: Manage persistent device resources and their lifecycle.
+servers:
+  - url: http://localhost:8080
+paths:
+  /api/v1/devices:
+    post:
+      operationId: createDevice
+      summary: Create a device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceWrite'
+      responses:
+        '201':
+          description: Device created
+          headers:
+            Location:
+              description: Relative URI of the created device
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      operationId: listDevices
+      summary: Fetch all devices or filter by exact brand and/or state
+      parameters:
+        - name: brand
+          in: query
+          description: Case-sensitive exact brand after trimming outer whitespace
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: state
+          in: query
+          schema:
+            $ref: '#/components/schemas/DeviceState'
+      responses:
+        '200':
+          description: Matching devices in ascending ID order (empty array if none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/devices/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+    get:
+      operationId: getDevice
+      summary: Fetch a single device
+      responses:
+        '200':
+          $ref: '#/components/responses/DeviceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replaceDevice
+      summary: Replace all mutable properties
+      description: Requires name, brand and state. If the device is currently in-use, name and brand must remain unchanged, even if this request changes its state.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceWrite'
+      responses:
+        '200':
+          $ref: '#/components/responses/DeviceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    patch:
+      operationId: patchDevice
+      summary: Update one or more mutable properties
+      description: Omitted fields are preserved. Nulls, unknown and read-only fields are rejected. Current in-use devices cannot be renamed or rebranded.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DevicePatch'
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/DevicePatch'
+      responses:
+        '200':
+          $ref: '#/components/responses/DeviceResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteDevice
+      summary: Delete a device that is not in use
+      responses:
+        '204':
+          description: Device deleted (no response body)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  schemas:
+    DeviceState:
+      type: string
+      enum: [available, in-use, inactive]
+    DeviceWrite:
+      type: object
+      additionalProperties: false
+      required: [name, brand, state]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Phone X
+        brand:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Acme
+        state:
+          $ref: '#/components/schemas/DeviceState'
+    DevicePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        brand:
+          type: string
+          minLength: 1
+          maxLength: 120
+        state:
+          $ref: '#/components/schemas/DeviceState'
+    Device:
+      type: object
+      required: [id, name, brand, state, creationTime]
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          readOnly: true
+          example: 1
+        name:
+          type: string
+          example: Phone X
+        brand:
+          type: string
+          example: Acme
+        state:
+          $ref: '#/components/schemas/DeviceState'
+        creationTime:
+          type: string
+          format: date-time
+          readOnly: true
+          example: '2026-01-01T10:00:00Z'
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+  responses:
+    DeviceResponse:
+      description: Device representation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Device'
+    BadRequest:
+      description: Invalid body, state, filter, ID or read-only property
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Device does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Operation conflicts with the device's current state or a concurrent modification
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
